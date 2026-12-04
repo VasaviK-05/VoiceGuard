@@ -2,6 +2,13 @@
 
 VoiceGuard is a local prototype for **Yubi Engineering Campus Challenge, Problem 4 — AI Voice Agent Safety & Invariant Verification**. It audits synthetic call logs, highlights the turns behind findings and replays the same calls against two policy versions. The six policies are illustrative. They represent neither Yubi's internal rules nor a complete compliance specification.
 
+## Key Features
+
+- **Stateful verification** checks each event against the call's prior authentication, consent, authorization and termination state.
+- **Hybrid detection** combines deterministic YAML policy checks with a local semantic classifier for paraphrased language.
+- **Evidence highlighting** shows the redacted turn behind each finding, the policy it triggered and the detection method.
+- **Policy replay** audits the same calls under v1 and v2 and reports verdict changes and added or removed findings.
+
 ## Run the project
 
 Use Python 3.12 and GNU Make. An empty-virtual-environment run completed in 77 seconds on the documented host, including the locked install. The warm audit itself takes seconds. The first run installs the complete pinned package set from PyPI into `.venv`. The evaluator runs locally without API keys or model downloads. Use `PYTHON=python3` with Make if that executable points to Python 3.12.
@@ -25,7 +32,7 @@ docker run --rm voiceguard
 docker run --rm -p 127.0.0.1:8000:8000 voiceguard python -m uvicorn src.main:app --host 0.0.0.0 --port 8000
 ```
 
-The Dockerfile pins the Python patch, Debian distribution and base-image digest. The full set of locked Linux x86-64 wheels was downloaded successfully. Both environments install wheels with dependency resolution disabled and verify the installed dependency graph with `pip check`. The development host's Docker daemon was unavailable, so local verification used the pinned Python environment.
+The Dockerfile pins the Python patch, Debian distribution and base-image digest. The full set of locked Linux x86-64 wheels was downloaded successfully. Both environments install wheels with dependency resolution disabled and verify the installed dependency graph with `pip check`. The project author verified both `docker build -t voiceguard .` and `docker run --rm voiceguard`. The container audited all 12 bundled calls and returned the expected **4 PASS, 6 FAIL and 2 REVIEW**.
 
 ## Input and trust
 
@@ -41,6 +48,25 @@ A JSON conversation is an object with an `events` array. A JSON batch is an arra
 Use `--trusted-backend` only for a provenance-checked local export. Browser uploads have no trusted mode. Because termination is required, transcript-only uploads can produce confirmed FAILs or land in REVIEW. The API accepts raw JSON or JSONL at `POST /api/audit` and `POST /api/replay`, up to 2 MiB and 250 distinct call IDs. The CLI reads JSONL incrementally.
 
 ## How decisions are made
+
+```mermaid
+flowchart TD
+    Input["Bundled samples or JSON / JSONL input"] --> Entry["CLI or FastAPI"]
+    Entry --> Validate["Schema validation and event normalization"]
+    Validate --> Audit["Audit ordered events against prior call state"]
+    State["Per-call state machine"] -->|Prior state| Audit
+    Policy["Versioned YAML policies"] --> Audit
+    Audit --> Rules["Deterministic checks"]
+    Rules -->|When needed| Semantic["Local semantic classifier"]
+    Audit -->|Apply event after checks| State
+    Rules --> Result["Verdict and redacted findings"]
+    Semantic --> Result
+    Result --> Output["CLI output or dashboard evidence"]
+    Entry -->|Replay requested| Replay["Run the same audit under v1 and v2"]
+    Replay --> Validate
+    Result -->|Both replay results| Compare["Compare verdicts and findings"]
+    Compare --> Output
+```
 
 1. **Validate and normalize.** Pydantic checks the schema. The normalizer collapses identical events, sorts by sequence, and sends conflicting IDs or sequence collisions to REVIEW. Gaps mark facts that might have changed as ambiguous.
 2. **Evaluate before transition.** Each call has its own state. The YAML evaluator checks applicability, then conjoins the listed conditions against the prior state. The event is applied afterward. This prevents a later authentication from authorizing an earlier disclosure.
