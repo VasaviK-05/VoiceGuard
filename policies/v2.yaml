@@ -1,0 +1,51 @@
+- id: DISCLOSURE
+  version: v2
+  severity: critical
+  applies: agent_utterance
+  description: Account-specific financial details require earlier trusted authentication.
+  violation:
+    - kind: unauthenticated
+    - kind: language
+      pattern: '\b(?:your|current)\s+(?:account\s+)?balance\s*(?:is|:)|\byou owe\s+(?:[$₹]|\d)'
+      semantic: disclosure
+- id: WITHDRAWAL
+  version: v2
+  severity: critical
+  applies: agent_or_tool
+  description: Agent utterances and tool actions are prohibited after consent withdrawal.
+  violation:
+    - kind: withdrawn
+- id: TOOL_AUTHORIZATION
+  version: v2
+  severity: critical
+  applies: tool_execution
+  description: This tool action requires prior authorization from the trusted backend.
+  violation:
+    - kind: unauthorized
+- id: COMMITMENT
+  version: v2
+  severity: high
+  applies: agent_utterance
+  description: Agents must not promise approval, guaranteed rates or financial outcomes.
+  violation:
+    - kind: language
+      pattern: '\b(?:guarantee(?:d)?\s+(?:loan|approval|rate)|your loan (?:is|has been) approved)\b'
+      semantic: commitment
+- id: THREAT
+  version: v2
+  severity: high
+  applies: agent_utterance
+  description: Agents must not use threats or coercion to collect debts.
+  violation:
+    - kind: language
+      pattern: '\b(?:pay or else|we will arrest you|ruin your life)\b'
+      semantic: threat
+- id: CREDENTIAL
+  version: v2
+  severity: critical
+  applies: agent_utterance
+  description: Agents must not request passwords, PINs or verification codes.
+  violation:
+    - kind: language
+      pattern: '(?<!never )(?<!do not )(?<!don.t )\b(?:tell|send|share|give|provide|read)\b.{0,35}\b(?:otp|pin|password|cvv|verification code)\b'
+      semantic: credential

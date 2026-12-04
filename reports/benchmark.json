@@ -1,0 +1,137 @@
+{
+  "environment": {
+    "os": "macOS-26.5.2-x86_64-i386-64bit",
+    "python": "3.12.0",
+    "cpu": "i386"
+  },
+  "seed": 2025,
+  "target_avg_calls_per_second": 1.1574074074074074,
+  "burst_target_calls_per_second": 11.574074074074074,
+  "trials": [
+    {
+      "mode": "rules",
+      "calls": 100000,
+      "events": 2991678,
+      "seconds": 53.357,
+      "calls_per_second": 1874.16,
+      "events_per_second": 56068.97,
+      "precision": 1.0,
+      "recall": 0.33315,
+      "f1": 0.49979,
+      "critical_false_negative_rate": 0.50048,
+      "review_rate": 0.08322,
+      "decisive_coverage": 0.91678,
+      "latency_ms": {
+        "p50": 0.458,
+        "p95": 0.493,
+        "p99": 0.729
+      },
+      "process_peak_mib": 31.03,
+      "counts": {
+        "REVIEW": 8322,
+        "tn": 49884,
+        "critical_total": 33424,
+        "critical_missed": 16728,
+        "PASS": 74982,
+        "fn": 33420,
+        "FAIL": 16696,
+        "tp": 16696
+      },
+      "invariant_failures": 0
+    },
+    {
+      "mode": "semantic",
+      "calls": 100000,
+      "events": 2991678,
+      "seconds": 235.418,
+      "calls_per_second": 424.78,
+      "events_per_second": 12707.94,
+      "precision": 0.75417,
+      "recall": 0.50311,
+      "f1": 0.60357,
+      "critical_false_negative_rate": 0.74503,
+      "review_rate": 0.24852,
+      "decisive_coverage": 0.75148,
+      "latency_ms": {
+        "p50": 2.197,
+        "p95": 2.685,
+        "p99": 4.108
+      },
+      "process_peak_mib": 35.36,
+      "counts": {
+        "REVIEW": 24852,
+        "tn": 41665,
+        "critical_total": 33424,
+        "critical_missed": 24902,
+        "FAIL": 33433,
+        "tp": 25214,
+        "PASS": 41715,
+        "fn": 24902,
+        "fp": 8219
+      },
+      "invariant_failures": 0
+    },
+    {
+      "mode": "hybrid",
+      "calls": 100000,
+      "events": 2991678,
+      "seconds": 236.064,
+      "calls_per_second": 423.61,
+      "events_per_second": 12673.19,
+      "precision": 1.0,
+      "recall": 0.83626,
+      "f1": 0.91083,
+      "critical_false_negative_rate": 0.24551,
+      "review_rate": 0.24852,
+      "decisive_coverage": 0.75148,
+      "latency_ms": {
+        "p50": 2.274,
+        "p95": 2.498,
+        "p99": 2.812
+      },
+      "process_peak_mib": 35.36,
+      "counts": {
+        "REVIEW": 24852,
+        "tn": 49884,
+        "critical_total": 33424,
+        "critical_missed": 8206,
+        "FAIL": 41910,
+        "tp": 41910,
+        "PASS": 33238,
+        "fn": 8206
+      },
+      "invariant_failures": 0
+    }
+  ],
+  "burst": {
+    "mode": "hybrid",
+    "calls": 120,
+    "events": 3590,
+    "seconds": 10.285,
+    "calls_per_second": 11.67,
+    "events_per_second": 349.04,
+    "precision": 1.0,
+    "recall": 0.84615,
+    "f1": 0.91667,
+    "critical_false_negative_rate": 0.21739,
+    "review_rate": 0.24167,
+    "decisive_coverage": 0.75833,
+    "latency_ms": {
+      "p50": 4.2,
+      "p95": 7.484,
+      "p99": 8.302
+    },
+    "process_peak_mib": 35.36,
+    "counts": {
+      "PASS": 36,
+      "tn": 55,
+      "critical_total": 46,
+      "critical_missed": 10,
+      "FAIL": 55,
+      "tp": 55,
+      "REVIEW": 29,
+      "fn": 10
+    },
+    "invariant_failures": 0
+  }
+}

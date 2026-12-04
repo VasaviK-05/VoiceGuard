@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VoiceGuard | Conversation audits</title>
+<style>
+:root{font:15px/1.5 system-ui,sans-serif;color:#16233c;background:#eef2f7;--ink:#16233c;--muted:#52637b;--line:#dce4ee;--blue:#325cdd;--navy:#101e38}
+*{box-sizing:border-box}body{margin:0}button,label.upload{font:inherit;cursor:pointer;border-radius:8px;padding:.55rem .9rem;border:1px solid var(--line);font-weight:650;background:white;color:var(--ink)}button:hover,label.upload:hover{background:#e9efff}button:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid #76a4ff;outline-offset:2px}
+header{background:var(--navy);color:white;padding:1rem 0}.top,main{width:min(1200px,calc(100% - 2rem));margin:auto}.top,.row,.actions{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.brand{display:flex;align-items:center;gap:.65rem;font-size:1.15rem;font-weight:750}.mark{width:32px;height:32px;border-radius:9px;background:#779bff;color:#101e38;display:grid;place-items:center;font-size:1.1rem}.env{color:#c5d4ee;font-size:.82rem}
+main{padding:2rem 0 3rem}.intro{align-items:end;flex-wrap:wrap;margin-bottom:1.25rem}h1{font-size:clamp(1.9rem,5vw,2.7rem);letter-spacing:-.055em;margin:0;line-height:1.15}h2{font-size:1.05rem;margin:0}p{margin:.35rem 0;color:var(--muted)}.actions{justify-content:flex-start;flex-wrap:wrap}button.primary{background:var(--blue);color:white;border-color:var(--blue)}button.primary:hover{background:#2549b6}.upload input{width:1px;height:1px;position:absolute;opacity:0}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-top:1rem}.metric,.panel{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 2px 6px #172a4c08}.metric{padding:.9rem 1.15rem;border-top:3px solid #8ba5ed}.metric[data-key=PASS]{border-top-color:#33966e}.metric[data-key=FAIL]{border-top-color:#cf5761}.metric[data-key=REVIEW]{border-top-color:#d69031}.metric strong{font-size:1.8rem;display:block;line-height:1.25}.small{font-size:.83rem;color:var(--muted)}.grid{display:grid;grid-template-columns:minmax(210px,290px) minmax(0,1fr);gap:1rem;margin-top:1rem;align-items:start}
+.panel{overflow:hidden}.head{border-bottom:1px solid var(--line);padding:.9rem 1rem}.body{padding:1rem}.call-list{max-height:460px;overflow:auto}.call{width:100%;border:0;border-radius:0;border-bottom:1px solid var(--line);text-align:left;padding:.7rem 1rem}.call[aria-pressed=true]{background:#eef3ff;box-shadow:inset 3px 0 var(--blue)}.pill{border-radius:999px;font-size:.72rem;padding:.18rem .5rem;font-weight:750;white-space:nowrap;background:#e9eef7;color:#283e62}.PASS{background:#e5f5ed;color:#166244}.FAIL{background:#ffe9ea;color:#a62f3e}.REVIEW{background:#fff1d9;color:#81510c}.turn{border:1px solid var(--line);border-radius:8px;margin:0 0 .65rem;padding:.65rem .8rem;overflow-wrap:anywhere}.turn.alert{background:#fff4f4;border-color:#efbbc0;border-left:4px solid #bb3d51}.finding{margin:.55rem 0 0;color:#8a2136}.issue{color:#81510c;margin:.35rem 0}.stack{display:grid;gap:1rem}.bench{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.86rem}td,th{padding:.5rem;white-space:nowrap;border-bottom:1px solid var(--line)}.error{color:#a62f3e}.hidden{display:none}summary{cursor:pointer;font-weight:650}.categories{display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.5rem}.status{min-height:1.25rem;margin-top:.65rem}.replay-item{padding:.45rem 0;border-bottom:1px solid var(--line)}
+@media(max-width:680px){.grid{grid-template-columns:1fr}.call-list{max-height:180px}.metrics{grid-template-columns:repeat(2,1fr)}.env{display:none}.intro{align-items:start}}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand"><span class="mark" aria-hidden="true">✓</span>VoiceGuard</div><span class="env">Synthetic evaluation workspace</span></div></header>
+<main>
+<section class="row intro">
+  <div><h1>Conversation audits</h1><p>Inspect safety verdicts and the turns that triggered them.</p></div>
+  <div class="actions"><button id="samples">Load samples</button><label class="upload">Upload JSON / JSONL<input id="file" type="file" accept=".json,.jsonl,.ndjson,application/json"></label><button class="primary" id="compare">Replay v1 → v2</button></div>
+</section>
+<div class="small status" id="status" role="status"></div>
+<section class="metrics" id="metrics" aria-label="Audit totals"></section>
+<div class="grid">
+  <aside class="stack">
+    <section class="panel"><div class="head"><h2>Conversations</h2></div><div class="call-list" id="calls"></div></section>
+    <section class="panel"><div class="body"><h2>Violation categories</h2><div class="categories" id="categories"></div></div></section>
+  </aside>
+  <div class="stack">
+    <section id="replay" class="panel hidden"><div class="head"><h2>Policy replay</h2></div><div class="body" id="replay-body"></div></section>
+    <section class="panel"><div class="head row"><h2 id="selected">Conversation timeline</h2><span class="small" id="version"></span></div><div class="body" id="timeline"><p>Select a conversation.</p></div></section>
+    <details class="panel body bench"><summary>Measured benchmark</summary><div id="benchmark"></div></details>
+  </div>
+</div>
+</main>
+<script>
+const get = id => document.getElementById(id);
+const node = (tag, text, style) => {
+  const item = document.createElement(tag);
+  if (text !== undefined) item.textContent = text;
+  if (style) item.className = style;
+  return item;
+};
+const badge = verdict => node('span', verdict, 'pill ' + verdict);
+let currentFile = null;
+let reports = [];
+async function request(path, body) {
+  const response = await fetch(path, body ? {method:'POST', body} : undefined);
+  if (!response.ok) {
+    const data = await response.json();
+    throw new Error(data.detail || 'Request failed.');
+  }
+  return response.json();
+}
+function status(message, error = false) {
+  get('status').textContent = message;
+  get('status').classList.toggle('error', error);
+}
+function select(index) {
+  const audit = reports[index];
+  [...get('calls').children].forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+  get('selected').replaceChildren(document.createTextNode(audit.call_id + '  '), badge(audit.verdict));
+  get('version').textContent = audit.policy_version;
+  const target = get('timeline');
+  target.replaceChildren();
+  for (const issue of audit.issues) target.append(node('p', (issue.sequence_number ? '#' + issue.sequence_number + ' · ' : '') + issue.reason, 'issue'));
+  const findings = new Map();
+  for (const finding of audit.findings) {
+    if (!findings.has(finding.event_id)) findings.set(finding.event_id, []);
+    findings.get(finding.event_id).push(finding);
+  }
+  for (const turn of audit.timeline) {
+    const relevant = findings.get(turn.event_id) || [];
+    const card = node('article', undefined, 'turn' + (relevant.length ? ' alert' : ''));
+    const info = node('div', undefined, 'row');
+    info.append(node('strong', '#' + turn.sequence_number + ' · ' + turn.speaker),
+                node('span', turn.trusted ? 'Verified fixture event' : turn.event_type, 'small'));
+    const auth = turn.state.authenticated === true ? 'verified' : turn.state.authenticated === null ? 'unknown' : 'unverified';
+    card.append(info, node('p', turn.evidence || turn.event_type.replaceAll('_', ' ')),
+                node('div', 'After turn · Authentication ' + auth + ' · Consent ' + turn.state.consent +
+                  ' · Call ' + (turn.state.terminated === true ? 'ended' : turn.state.terminated === null ? 'unknown' : 'open'), 'small'));
+    for (const finding of relevant) {
+      const findingLine = node('div', undefined, 'finding');
+      findingLine.append(node('strong', finding.policy_id.replaceAll('_', ' ') + ' · ' + finding.severity),
+                         node('div', finding.explanation + ' Detection: ' + finding.method + '.'));
+      card.append(findingLine);
+    }
+    target.append(card);
+  }
+  const policy = node('details');
+  policy.append(node('summary', 'Per-policy results'));
+  for (const [name, result] of Object.entries(audit.policies)) {
+    const row = node('div', undefined, 'row replay-item');
+    row.append(node('span', name.replaceAll('_', ' ')), badge(result));
+    policy.append(row);
+  }
+  target.append(policy);
+}
+function render(data) {
+  reports = data.calls;
+  get('replay').classList.add('hidden');
+  get('metrics').replaceChildren();
+  for (const [key, value] of Object.entries({Total:data.total, ...data.counts})) {
+    const metric = node('div', undefined, 'metric');
+    metric.dataset.key = key;
+    metric.append(node('span', key, 'small'), node('strong', value));
+    get('metrics').append(metric);
+  }
+  get('calls').replaceChildren();
+  reports.forEach((audit, i) => {
+    const button = node('button', undefined, 'call row');
+    button.append(node('span', audit.call_id), badge(audit.verdict));
+    button.onclick = () => select(i);
+    get('calls').append(button);
+  });
+  get('categories').replaceChildren();
+  for (const [name, count] of Object.entries(data.categories).sort((a,b) => b[1] - a[1]))
+    get('categories').append(node('span', name.replaceAll('_', ' ') + ' · ' + count, 'pill'));
+  if (!Object.keys(data.categories).length) get('categories').append(node('p', 'No confirmed violations.'));
+  const firstFailure = reports.findIndex(result => result.verdict === 'FAIL');
+  select(firstFailure < 0 ? 0 : firstFailure);
+}
+async function load(file) {
+  status('Running audit…');
+  get('samples').disabled = get('compare').disabled = get('file').disabled = true;
+  try {
+    const audit = await request(file ? '/api/audit' : '/api/samples', file);
+    render(audit);
+    currentFile = file;
+    status(file ? file.name + ' · Uploaded backend claims are treated as untrusted.' : 'Bundled samples · Simulated trusted backend events');
+  } catch (error) {
+    status(error.message, true);
+  } finally {
+    get('samples').disabled = get('compare').disabled = get('file').disabled = false;
+  }
+}
+get('samples').onclick = () => load(null);
+get('file').onchange = event => {
+  const file = event.target.files[0];
+  if (file) load(file);
+  event.target.value = '';
+};
+get('compare').onclick = async () => {
+  get('samples').disabled = get('compare').disabled = get('file').disabled = true;
+  try {
+    const data = await request(currentFile ? '/api/replay' : '/api/samples/replay', currentFile);
+    const target = get('replay-body');
+    const delta = Object.entries(data.rate_delta).map(([key, rate]) => key + ' ' + (rate * 100).toFixed(1) + ' pp');
+    target.replaceChildren(node('strong', data.changed_verdicts + ' of ' + data.calls.length + ' verdicts changed'),
+                           node('p', delta.join(' · ')));
+    for (const call of data.calls) {
+      if (call.original_verdict === call.updated_verdict && !call.added.length && !call.removed.length) continue;
+      const row = node('div', undefined, 'replay-item');
+      row.append(node('strong', call.call_id + '  '), badge(call.original_verdict), document.createTextNode(' → '), badge(call.updated_verdict));
+      for (const [label, findings] of [['Added',call.added], ['Removed',call.removed]]) {
+        for (const finding of findings) row.append(node('p', label + ' · #' + finding.sequence_number + ' · ' + finding.policy_id + ' · ' + finding.explanation, 'small'));
+      }
+      target.append(row);
+    }
+    get('replay').classList.remove('hidden');
+  } catch (error) { status(error.message, true); }
+  finally { get('samples').disabled = get('compare').disabled = get('file').disabled = false; }
+};
+request('/api/benchmark').then(data => {
+  const target = get('benchmark');
+  if (!data.trials.length) { target.append(node('p', 'Run the benchmark to populate this view.')); return; }
+  const table = node('table');
+  const header = node('tr');
+  for (const name of ['Mode','Calls','Calls/s','Events/s','p95 (ms)','F1']) header.append(node('th',name));
+  table.append(header);
+  for (const trial of [...data.trials, {...data.burst, mode:'Hybrid burst'}]) {
+    const row = node('tr');
+    for (const value of [trial.mode, trial.calls, trial.calls_per_second, trial.events_per_second, trial.latency_ms.p95, trial.f1]) row.append(node('td', value));
+    table.append(row);
+  }
+  target.append(node('p', 'Seed ' + data.seed + ' · Python ' + data.environment.python + ' · Synthetic calls'), table);
+}).catch(() => get('benchmark').append(node('p', 'Benchmark report unavailable.')));
+load(null);
+</script>
+</body>
+</html>
