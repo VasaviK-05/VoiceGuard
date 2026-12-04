@@ -3,7 +3,7 @@
 Candidate Name: Vasavi Gayathri Kasina 
 Institution & Roll Identifier: VIT-AP 23BCE9234 
 GitHub Repository Link: https://github.com/VasaviK-05/VoiceGuard
-Target Commit Hash: [Obtain the exact frozen SHA after the final commit with `git rev-parse HEAD` and provide it with the external submission.]
+Target Commit Hash: a90550831b8855b3b234afbe7d6df4d55aea6248
 
 ## 1. Problem Definition
 
